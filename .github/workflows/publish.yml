@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 env:
-  SITE_REPO: natashbi/natashbi.github.io
+  SITE_REPO: natashbi/natashbi-site
 
 permissions:
   contents: read
