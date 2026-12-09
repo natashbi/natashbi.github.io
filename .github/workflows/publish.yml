@@ -1,0 +1,57 @@
+# Puts natashbi's portfolio online at https://natashbi.github.io/
+#
+# The site's files are in a private repo, so nobody can browse or download them here.
+# This copies them with a read-only key (the SITE_KEY secret), puts them online with GitHub Pages,
+# then deletes the upload package so it can't be downloaded from this repo's Actions page.
+# It runs when the publish script on the Mac starts it (or from the Actions tab: Run workflow).
+name: Publish site
+
+on:
+  workflow_dispatch:
+
+env:
+  SITE_REPO: natashbi/natashbi.github.io
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Get the site files from the private repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SITE_REPO }}
+          ssh-key: ${{ secrets.SITE_KEY }}
+          persist-credentials: false
+          path: site
+
+      - name: Package them for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+          retention-days: 1
+
+      - name: Put them online
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Delete the package
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" && echo "deleted package $id"
+          done
