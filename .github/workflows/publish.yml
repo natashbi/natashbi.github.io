@@ -43,6 +43,17 @@ jobs:
           path: site
           retention-days: 1
 
+      - name: Wait until GitHub lists the package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" --jq .total_count)
+            if [ "$n" -gt 0 ]; then echo "package ready"; exit 0; fi
+            sleep 2
+          done
+          echo "the package still isn't listed after 60 s; trying anyway"
+
       - name: Put them online
         id: deploy
         uses: actions/deploy-pages@v4
